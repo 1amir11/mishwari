@@ -73,7 +73,7 @@ main{padding:16px max(16px,env(safe-area-inset-right,0px)) calc(160px + env(safe
 .small{font-size:.82rem}
 
 /* quick actions */
-.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .quick button{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;cursor:pointer;font-size:.8rem;line-height:1.3;text-align:center}
 .quick .q-fare .ico{background:var(--sun);color:var(--sun-ink)}
 .quick .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
@@ -250,6 +250,31 @@ textarea.note{width:100%;border:1px solid var(--line);background:var(--bg);borde
 .confirm{background:var(--fare-soft);color:var(--fare);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:.88rem}
 .confirm div{display:flex;gap:8px}
 .hint{font-size:.8rem;color:var(--muted);margin:-4px 0 0}
+.tip{display:flex;gap:8px;align-items:flex-start;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:8px 10px;margin:0}
+.tip span{flex:1}
+.tip .x{visibility:visible;flex:none}
+.balbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:14px;background:var(--ink-2);border:0;border-radius:16px;padding:12px 14px;color:var(--on-ink);text-align:right;cursor:pointer;font:inherit}
+.balbtn>span{font-size:.75rem;color:var(--on-ink-2)}
+.balbtn>b{font-family:var(--head);font-size:2rem;font-weight:800;line-height:1.15;color:var(--sun);font-variant-numeric:tabular-nums}
+.balbtn>b small{font-size:.9rem;color:var(--on-ink-2);font-weight:600}
+.balbtn>em{font-style:normal;font-size:.8rem;color:var(--on-ink-2)}
+.balbtn>em b{color:var(--on-ink)}
+.needs{display:flex;flex-direction:column;gap:0;padding:4px 14px}
+.nrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.nrow:last-child{border-bottom:0}
+.nrow p{margin:0;flex:1;font-size:.88rem;min-width:0}
+.nrow i{width:8px;height:8px;border-radius:50%;flex:none}
+.chead{display:flex;align-items:center;gap:10px;width:100%;cursor:pointer}
+.chead .t{flex:1;min-width:0;display:flex;flex-direction:column}
+.chead .t span{font-size:.8rem;color:var(--muted);line-height:1.45}
+.chead .chev{width:22px;height:22px;color:var(--muted);transition:transform .2s;flex:none}
+.chead[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.pkrow{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:var(--fg);text-align:right;cursor:pointer}
+.pkrow:last-child{border-bottom:0}
+.pkrow i{width:10px;height:10px;border-radius:50%;flex:none}
+.pkrow span{flex:1}
+.pkrow b{font-family:var(--head);font-size:1.1rem;font-variant-numeric:tabular-nums}
+.pkrow b.neg{color:var(--fare)}
 
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--on-ink);padding:10px 18px;border-radius:12px;font-weight:600;z-index:60;font-size:.9rem;max-width:calc(100% - 32px);text-align:center}
 .install{background:var(--sun);color:var(--sun-ink);border-radius:var(--r);padding:12px 14px;display:flex;align-items:center;gap:10px}
@@ -364,6 +389,18 @@ const ICON={
   bus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 10h16M7 21v-2M17 21v-2"/><circle cx="8" cy="14" r="1" fill="currentColor"/><circle cx="16" cy="14" r="1" fill="currentColor"/></svg>',
   tab:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'
 };
+
+/* ================= نصايح بتظهر أول كام مرة بس ================= */
+let UI={};try{UI=JSON.parse(localStorage.getItem("mishwari:ui")||"{}")||{}}catch(e){UI={}}
+function saveUI(){try{localStorage.setItem("mishwari:ui",JSON.stringify(UI))}catch(e){}}
+const tipShown=new Set();
+function tip(id,text){
+  UI.tips=UI.tips||{};const n=UI.tips[id]||0;if(n>=4)return"";
+  if(!tipShown.has(id)){tipShown.add(id);UI.tips[id]=n+1;saveUI()}
+  return`<p class="hint tip" data-tip="${id}"><span>${text}</span><button class="x" type="button" data-tipx="${id}" aria-label="فهمت">×</button></p>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tipx]");if(!b)return;UI.tips=UI.tips||{};UI.tips[b.dataset.tipx]=99;saveUI();b.closest(".tip").remove()});
+ICON.chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 
 /* ================= الفئات ================= */
 const OUT_CATS=[
@@ -647,7 +684,7 @@ function renderTop(){
     const dt=parse(cur),isT=cur===today();
     const s=sums(events(cur,cur)),bal=walletBalance();
     const label=isT?"النهارده":cur===addDays(today(),1)?"بكره":cur===addDays(today(),-1)?"امبارح":DAYS[dt.getDay()];
-    top.innerHTML=`<div class="brand"><b>مشواري</b><span>${S.wallet?"في جيبك "+fmt(bal)+" ج.م":"اليومية "+fmt(S.rate)+" ج.م"}</span></div>
+    top.innerHTML=`<div class="brand"><b>مشواري</b><span></span></div>
     <div class="datebar">
       <button class="iconbtn" id="dPrev" aria-label="اليوم اللي قبله">${ICON.prev}</button>
       <div class="t"><h1>${label}</h1><div class="sub">${DAYS[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}</div></div>
@@ -655,14 +692,22 @@ function renderTop(){
       <button class="iconbtn" id="dNext" aria-label="اليوم اللي بعده">${ICON.next}</button>
       <input type="date" id="dInput" value="${cur}" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px" tabindex="-1">
     </div>
-    <div class="strip"><div class="in"><span>دخل</span><b>${fmt(s.inc)}</b></div><div class="out"><span>صرف</span><b>${fmt(s.spend)}</b></div>
-    ${S.wallet?`<button class="net" id="walletBtn"><span>في جيبك</span><b>${fmt(bal)}</b></button>`:`<button class="net" id="walletBtn"><span>في جيبك كام؟</span><b style="font-size:.95rem">حدده</b></button>`}</div>`;
+    ${(()=>{
+      const sp=s.spend;let line;
+      if(isT){
+        /* المتوسط من الأيام اللي صرفت فيها بس (آخر 30 يوم)، ومحتاج 3 أيام على الأقل علشان يبقى له معنى */
+        let tot=0,nd=0;for(let i=1;i<=30;i++){const v=sums(events(addDays(cur,-i),addDays(cur,-i))).spend;if(v>0){tot+=v;nd++}}const avg=nd>=3?Math.round(tot/nd):0;
+        const ms=sums(events(cur.slice(0,7)+"-01",cur)).spend;
+        line=sp?`صرفت النهارده <b>${fmt(sp)}</b>${avg?(sp<=avg?" · أقل من متوسطك ("+fmt(avg)+")":" · أكتر من متوسطك ("+fmt(avg)+")"):""}`:`لسه ما صرفتش حاجة النهارده${ms?" · الشهر ده <b>"+fmt(ms)+"</b>":""}`;
+      }else line=`${sp?"صرفت <b>"+fmt(sp)+"</b>":"ما صرفتش حاجة"}${s.inc?" · دخل <b>"+fmt(s.inc)+"</b>":""}`;
+      return S.wallet?`<button class="balbtn" id="walletBtn"><span>في جيبك</span><b>${fmt(bal)} <small>ج.م</small></b><em>${line}</em></button>`
+        :`<button class="balbtn" id="walletBtn"><span>في جيبك</span><b style="font-size:1.3rem">معاك كام؟ دوس هنا</b><em>${line}</em></button>`})()}`;
     $("#dPrev").onclick=()=>{cur=addDays(cur,-1);render()};
     $("#dNext").onclick=()=>{cur=addDays(cur,1);render()};
     const di=$("#dInput");
     $("#dPick").onclick=()=>{try{di.showPicker()}catch(e){di.focus();di.click()}};
     di.onchange=()=>{if(di.value){cur=di.value;render()}};
-    $("#walletBtn").onclick=walletSheet;
+    $("#walletBtn").onclick=()=>moneySheet();
   }else{
     const ym=today().slice(0,7);
     const cafeTab=tabNet(ym);
@@ -679,7 +724,7 @@ function ledgerRow(e,showDate){
   const sign=e.k==="in"||e.k==="pay"?"+":e.k==="out"||e.k==="settle"?"−":e.k==="adj"||e.k==="open"?(e.amount<0?"−":"+"):"";
   const amt=e.k==="adj"||e.k==="open"?Math.abs(e.amount):e.amount;
   const where=e.k==="open"?"":e.pocket?(e.k==="in"||e.k==="pay"?" · دخلت ":" · من ")+pocketOf(e.pocket).name:"";
-  const sub=(showDate?shortDate(e.date)+" · ":"")+(e.k==="tab"?"أجل · بيتخصم من المرتب":e.k==="move"?"تحويل":e.k==="open"?"رقم حطيته بإيدك":e.k==="settle"?"هيتخصم أقل من المرتب"+where:e.src==="wage"?(e.paid?"✓ اتقبضت":"لسه ما اتقبضتش · بتتقبض آخر الأسبوع"):e.viaPay?"اتقبضت مع اليوميات":ci.name+where);
+  const sub=(showDate?shortDate(e.date)+" · ":"")+(e.k==="tab"?"أجل · بيتخصم من المرتب":e.k==="move"?"تحويل":e.k==="open"?"رقم حطيته بإيدك":e.k==="settle"?"هيتخصم أقل من المرتب"+where:e.src==="wage"?(e.paid?"✓ اتقبضت":"لسه ما اتقبضتش · بتتقبض آخر الأسبوع"):e.viaPay?"اتقبضت مع اليوميات":e.label===ci.name&&where?where.replace(/^ · /,""):ci.name+where);
   return`<div class="lrow ${e.src==="fare"?"del":""}" role="button" tabindex="0" data-src="${e.src}" data-ref="${esc(e.ref||"")}" data-date="${e.date}">
     <i class="dot" style="background:${ci.color}"></i>
     <span class="tx"><b>${esc(e.label)}</b><span>${esc(sub)}</span></span>
@@ -709,39 +754,46 @@ function bindLedger(root){
 function renderToday(){
   const d=getDay(cur), tpl=template(cur), wd=parse(cur).getDay(), isT=cur===today();
   let h="";
-  /* اشتراكات مستحقة */
-  if(isT)for(const s of dueSubs())h+=`<div class="due"><p>اشتراك <b>${esc(s.name)}</b> مستحق · ${fmt(s.amount)} ج.م</p><button class="btn ink sm" data-paysub="${s.id}">اتدفع</button><button class="x" data-skipsub="${s.id}" aria-label="مش الشهر ده">×</button></div>`;
-  /* فلوس مواصلات عند صاحب الشغل من أيام قبل كده */
-  if(isT){const pr=pendingRefunds().filter(x=>x.date!==cur);if(pr.length){const tot=pr.reduce((s,x)=>s+refundDue(x),0);
-    h+=`<div class="due" style="background:var(--fare-soft)"><p>صاحب الشغل عليه <b style="color:var(--fare)">${fmt(tot)} ج.م</b> مواصلات من ${pr.length===1?"يوم "+shortDate(pr[0].date):pr.length+" أيام"}</p><button class="btn ink sm" id="goRefunds">شوف</button></div>`}}
-  /* يوميات السناتر من أسابيع خلصت ولسه ما اتقبضتش */
-  if(isT){const ws=weekStart(today()),up=unpaidDays().filter(x=>x.date<ws);if(up.length){const tot=up.reduce((s,x)=>s+wageOf(x),0);
-    h+=`<div class="due" style="background:color-mix(in srgb,var(--money) 12%,var(--card))"><p>السناتر عليهم <b style="color:var(--money)">${fmt(tot)} ج.م</b> يوميات ${up.length} يوم من أسبوع خلص. قبضتهم؟</p><button class="btn ink sm" id="goCpay">قبضت</button></div>`}}
+  /* محتاج منك: كل حاجة مستنية رد منك في كارت واحد */
+  if(isT){
+    const nr=[];
+    for(const s of dueSubs())nr.push(`<div class="nrow"><i style="background:var(--tab)"></i><p>اشتراك <b>${esc(s.name)}</b> مستحق · ${fmt(s.amount)} ج.م</p><button class="btn ink sm" data-paysub="${s.id}">اتدفع</button><button class="x" style="visibility:visible" data-skipsub="${s.id}" aria-label="مش الشهر ده">×</button></div>`);
+    const ws=weekStart(today()),up=unpaidDays().filter(x=>x.date<ws);
+    if(up.length)nr.push(`<div class="nrow"><i style="background:var(--money)"></i><p>السناتر عليهم <b>${fmt(up.reduce((s,x)=>s+wageOf(x),0))} ج.م</b> يوميات ${up.length} يوم</p><button class="btn ink sm" id="goCpay">قبضت</button></div>`);
+    const pr=pendingRefunds().filter(x=>x.date!==cur);
+    if(pr.length)nr.push(`<div class="nrow"><i style="background:var(--fare)"></i><p>صاحب الشغل عليه <b>${fmt(pr.reduce((s,x)=>s+refundDue(x),0))} ج.م</b> مواصلات</p><button class="btn ghost sm" id="goRefunds">شوف</button></div>`);
+    if(nr.length)h+=`<div class="sec-h"><h2>محتاج منك</h2></div><div class="card needs">${nr.join("")}</div>`;
+  }
   /* أزرار سريعة */
   h+=`<div class="quick">
     <button class="q-out" data-q="out"><span class="ico">${ICON.out}</span>صرفت</button>
-    <button class="q-fare" data-q="fare"><span class="ico">${ICON.bus}</span>مواصلات</button>
     <button class="q-in" data-q="in"><span class="ico">${ICON.in}</span>دخلي فلوس</button>
     <button class="q-tab" data-q="tab"><span class="ico">${ICON.tab}</span>أجل كافتيريا</button></div>`;
-  /* فلوسك فين */
-  {const bal=pocketBalances();
-   h+=`<div class="sec-h"><h2>فلوسك فين</h2><div class="links"><button class="link" id="goMove">حوّل</button></div></div>
-   <div class="pockets">${S.pockets.map(p=>`<button type="button" class="pk" data-pkset="${p.id}" style="--c:${p.color}"><span>${esc(p.name)}</span><b class="${(bal[p.id]||0)<0?"neg":""}">${fmt(bal[p.id]||0)}</b></button>`).join("")}</div>
-   <p class="hint" style="margin:0">دوس على أي جيب واكتب فيه الرقم اللي معاك، حتى لو تقريبي.</p>
-   ${S.pockets.some(p=>(bal[p.id]||0)<0)?`<p class="hint" style="margin:0">الرقم الأحمر معناه إنك صرفت من الجيب ده أكتر من اللي دخله، يعني استلفت من جيب تاني. استعمل «حوّل» علشان توضح.</p>`:""}
-   `;}
   /* حركة الفلوس */
   const ev=events(cur,cur).sort((a,b)=>(a.ts||0)-(b.ts||0));
-  h+=`<div class="sec-h"><h2>حركة الفلوس</h2>${ev.length?`<span class="muted small">${ev.length} حركة</span>`:""}</div>
-  <div class="card">${ev.length?`<div class="ledger">${ev.map(e=>ledgerRow(e)).join("")}</div>`:`<div class="empty" style="padding:10px"><span>مفيش ولا جنيه متسجل ${isT?"النهارده":"اليوم ده"}. أي حاجة تدفعها أو تقبضها سجلها هنا على طول.</span></div>`}</div>`;
-  /* الكافتيريا */
-  const shift=!!S.cafe.shifts[cur];
-  h+=`<div class="sec-h"><h2>الكافتيريا</h2></div>
-  <div class="card daytoggle"><div><b>شيفت كافتيريا ${isT?"النهارده":"اليوم ده"}</b><div class="muted small">${shift?"متسجل إنك اشتغلت":"علّم لو اشتغلت شيفت"}</div></div>
-  <label class="switch"><input type="checkbox" id="cafeShift" ${shift?"checked":""} aria-label="شيفت كافتيريا"><span></span></label></div>`;
+  h+=`<div class="sec-h"><h2>${isT?"النهارده":"اليوم ده"}</h2>${ev.length?`<span class="muted small">${ev.length} حركة</span>`:""}</div>
+  <div class="card">${ev.length?`<div class="ledger">${ev.map(e=>ledgerRow(e)).join("")}</div>`:`<div class="empty" style="padding:10px"><span>مفيش ولا جنيه متسجل ${isT?"النهارده":"اليوم ده"}.</span></div>`}</div>`;
   /* السناتر */
   const items=(d?.items||[]).slice().sort((a,b)=>(a.start||"99").localeCompare(b.start||"99"));
-  h+=`<div class="sec-h"><h2>السناتر</h2><div class="links"><button class="link" id="addSlot">+ ميعاد</button><button class="link" id="addFare" style="color:var(--fare)">+ مواصلات</button></div></div>`;
+  const showC=S.centers.length||d;
+  const cOpen=!!UI.cOpen;
+  if(showC){
+    const live=items.filter(i=>i.status!=="off");
+    const nm=nowMinutes(),next=isT?live.find(i=>(i.status||"wait")==="wait"&&mins(i.start)>=nm-60):null;
+    const fs=d?fareSum(d):0,due=d?refundDue(d):0;
+    const bits=[];
+    if(live.length)bits.push(live.length===1?"حصة واحدة":live.length+" حصص");
+    else if(tpl.length)bits.push("عندك جدول "+DAYS[wd]+" المعتاد");
+    else bits.push("مفيش مواعيد");
+    if(next)bits.push("الجاية "+tStr(next.start));
+    if(fs)bits.push("مواصلات "+fmt(fs));
+    if(d&&wageOf(d))bits.push("يومية "+fmt(wageOf(d))+(cpayOf(d)?" ✓":""));
+    h+=`<div class="card"><div class="chead" id="cToggle" role="button" tabindex="0" aria-expanded="${cOpen}">
+      <div class="t"><b>السناتر</b><span ${due?'style="color:var(--fare)"':""}>${esc(bits.join(" · "))}${due?" · صاحب الشغل عليه "+fmt(due):""}</span></div>
+      <button class="btn ghost sm" id="addFare" style="color:var(--fare)">+ مواصلات</button>${ICON.chev}</div></div>`;
+  }
+  if(showC&&cOpen){
+  h+=`<div class="links" style="justify-content:flex-start"><button class="link" id="addSlot">+ ميعاد</button></div>`;
   if(!items.length){
     if(tpl.length)h+=`<div class="card empty"><b>عندك جدول ${DAYS[wd]} المعتاد</b><span>${tpl.map(t=>esc(center(t.centerId)?.name||"سنتر")+" "+tStr(t.start)).join(" · ")}</span><button class="btn sun" id="useTpl">حطه في جدول اليوم</button></div>`;
     else h+=`<div class="card empty" style="padding:14px"><span>${S.centers.length?"مفيش مواعيد سناتر لليوم ده.":"لسه ما ضفتش سناتر. ضيفها من تاب السناتر."}</span></div>`;
@@ -780,7 +832,8 @@ function renderToday(){
     <label class="switch"><input type="checkbox" id="worked" ${d.worked!==false?"checked":""} aria-label="اليومية محسوبة"><span></span></label></div>
     <div class="field">قيمة اليومية لليوم ده<input type="number" inputmode="decimal" id="wage" class="num" value="${d.wage}"></div></div>`;
   else if(S.centers.length)h+=`<button class="link" id="wageOnly" style="align-self:flex-start">اشتغلت في السناتر من غير ميعاد متسجل؟ سجّل اليومية</button>`;
-  h+=`<div class="sec-h"><h2>ملاحظات</h2></div><textarea class="note" id="note" placeholder="أي حاجة عايز تفتكرها عن اليوم ده">${esc(S.notes[cur]||"")}</textarea>`;
+  }
+  h+=S.notes[cur]||UI.noteOpen===cur?`<textarea class="note" id="note" placeholder="أي حاجة عايز تفتكرها عن اليوم ده">${esc(S.notes[cur]||"")}</textarea>`:`<button class="link" id="noteAdd" style="align-self:flex-start;color:var(--muted)">+ ملاحظة لليوم ده</button>`;
   $("#main").innerHTML=h;
 
   $$("[data-paysub]").forEach(b=>b.onclick=()=>{const s=S.subs.find(x=>x.id===b.dataset.paysub);if(!s)return;
@@ -788,16 +841,15 @@ function renderToday(){
   $$("[data-skipsub]").forEach(b=>b.onclick=()=>{S.subSkip[b.dataset.skipsub+":"+today().slice(0,7)]=1;save();render();toast("مش هيتحسب الشهر ده")});
   $$("[data-q]").forEach(b=>b.onclick=()=>b.dataset.q==="fare"?fareSheet(S.centers.length&&(getDay(cur)?.items||[]).length?"center":"other"):txSheet(b.dataset.q));
   $("#goRefunds")&&($("#goRefunds").onclick=()=>go("centers"));
-  $("#goMove").onclick=()=>moveSheet();
   $("#goCpay")&&($("#goCpay").onclick=()=>cpaySheet());
-  $$("[data-pkset]").forEach(b=>b.onclick=()=>pocketSheet(b.dataset.pkset));
+  const ct=$("#cToggle");if(ct){const tg=e=>{if(e.target.closest("#addFare"))return;UI.cOpen=!UI.cOpen;saveUI();render()};ct.onclick=tg;ct.onkeydown=e=>{if(e.key==="Enter")tg(e)}}
+  $("#addFare")&&($("#addFare").onclick=e=>{e.stopPropagation();fareSheet(S.centers.length?"center":"other")});
+  $("#noteAdd")&&($("#noteAdd").onclick=()=>{UI.noteOpen=cur;render();setTimeout(()=>$("#note")&&$("#note").focus(),30)});
   $("#refundDay")&&($("#refundDay").onclick=()=>{const v=markRefund(cur);save();render();toast("اتسجل "+fmt(v)+" ج.م من صاحب الشغل")});
   $("#refundUndo")&&($("#refundUndo").onclick=()=>{delete getDay(cur).refund;save();render();toast("اتلغى تسجيل الاستلام")});
   bindLedger($("#main"));
-  $("#cafeShift").onchange=e=>{if(e.target.checked)S.cafe.shifts[cur]=1;else delete S.cafe.shifts[cur];save();render()};
   $("#useTpl")&&($("#useTpl").onclick=()=>{const day=ensureDay(cur);tpl.forEach(t=>day.items.push({id:uid(),centerId:t.centerId,start:t.start,end:t.end,status:"wait",note:"",repeat:true}));save();render();toast("اتحط جدول "+DAYS[wd])});
-  $("#addSlot").onclick=()=>slotSheet();
-  $("#addFare").onclick=()=>fareSheet();
+  $("#addSlot")&&($("#addSlot").onclick=()=>slotSheet());
   $("#wageOnly")&&($("#wageOnly").onclick=()=>{const day=ensureDay(cur);day.touched=true;save();render();toast("اتسجلت يومية "+fmt(day.wage)+" ج.م")});
   $$(".slot").forEach(el=>{
     const open=()=>slotSheet(el.dataset.id);
@@ -807,7 +859,7 @@ function renderToday(){
   $$("[data-cycle]").forEach(b=>b.onclick=()=>{const it=getDay(cur).items.find(i=>i.id===b.dataset.cycle);it.status=it.status==="done"?"wait":"done";save();render()});
   $("#worked")&&($("#worked").onchange=e=>{const day=ensureDay(cur);day.worked=e.target.checked;day.touched=true;cleanupDay(cur);save();render()});
   $("#wage")&&($("#wage").onchange=e=>{const day=ensureDay(cur);day.wage=+e.target.value||0;day.touched=true;save();renderTop()});
-  let nt;$("#note").oninput=e=>{clearTimeout(nt);nt=setTimeout(()=>{const v=e.target.value.trim();if(v)S.notes[cur]=v;else delete S.notes[cur];save()},400)};
+  let nt;$("#note")&&($("#note").oninput=e=>{clearTimeout(nt);nt=setTimeout(()=>{const v=e.target.value.trim();if(v)S.notes[cur]=v;else delete S.notes[cur];save()},400)});
 }
 
 /* ================= sheets ================= */
@@ -826,7 +878,7 @@ function bindDel(btnSel,boxSel,onYes){const b=$(btnSel),box=$(boxSel);if(!b||!bo
 function txSheet(type,id){
   let rec=null;
   if(id){rec=type==="tab"?S.cafe.tabs.find(t=>t.id===id):S.tx.find(t=>t.id===id);if(!rec)return;if(type!=="tab")type=rec.type}
-  if(type==="adj"){walletSheet();return}
+  if(type==="adj"){pocketSheet(rec.pocket||"other");return}
   if(type==="move"){moveSheet(id);return}
   if(type==="open"){pocketSheet(rec.pocket);return}
   type=type||"out";
@@ -910,7 +962,8 @@ function pocketSheet(id){
   const p=id?S.pockets.find(x=>x.id===id):null;const now=p?(pocketBalances()[p.id]||0):0;
   openSheet(`<h3>${p?esc(p.name):"جيب فلوس جديد"}</h3><div class="stack">
     <label class="field">فيه كام دلوقتي (ج.م)<input type="number" inputmode="decimal" id="pkBal" class="num bigamt" value="${p?now:""}" placeholder="0" ${p?"data-autofocus":""}></label>
-    <p class="hint" style="margin:0">مش عارف بالظبط؟ اكتب رقم تقريبي واصرف منه عادي. لما تعرف الرقم الحقيقي (زي باقي المرتب) ارجع هنا وعدّله.</p>
+    ${tip("pk2","مش عارف بالظبط؟ اكتب رقم تقريبي واصرف منه عادي. لما تعرف الرقم الحقيقي ارجع هنا وعدّله.")}
+    ${p&&S.wallet?`<label class="check"><input type="checkbox" id="pkLost"> عدّيت فلوسي ولقيت فرق مش عارف راح فين (يتسجل «فرق مش معروف»)</label>`:""}
     <label class="field">الاسم<input id="pkName" value="${esc(p?.name||"")}" placeholder="مثلاً: تحويشة، فودافون كاش، فلوس الجمعية" ${p?"":"data-autofocus"}></label>
     ${p&&!p.fixed?delConfirm("pkConfirm","هتمسح الجيب ده؟ الحركات القديمة هتفضل متسجلة."):""}
   </div><div class="foot"><button class="btn sun" id="pkSave" type="button">احفظ</button>${p&&!p.fixed?`<button class="btn danger" id="pkDel" type="button">امسح</button>`:`<button class="btn ghost" id="pkCancel" type="button">إلغاء</button>`}</div>`,()=>{
@@ -924,7 +977,8 @@ function pocketSheet(id){
         /* أول مرة: ابدأ الحساب من كل اللي اتسجل قبل كده علشان الأرقام ما تتلخبطش */
         if(!S.wallet)S.wallet={since:"0000-01-01",base:0,at:Date.now(),pocket:"other"};
         const df=Math.round((+raw-(pocketBalances()[pid]||0))*100)/100;
-        if(df!==0)S.tx.push({id:uid(),type:"open",amount:df,pocket:pid,cat:"open",note:"",date:today(),ts:Date.now()});
+        const lost=$("#pkLost")&&$("#pkLost").checked;
+        if(df!==0)S.tx.push({id:uid(),type:lost?"adj":"open",amount:df,pocket:pid,cat:lost?"adj":"open",note:"",date:today(),ts:Date.now()});
       }
       save();closeSheet();render();toast(raw!==""?name+": "+fmt(+raw)+" ج.م":"اتحفظ "+name)};
   });
@@ -978,24 +1032,17 @@ function cpaySheet(id){
   });
 }
 
-/* --- في جيبك كام --- */
-function walletSheet(){
-  const bal=walletBalance();let wpk="other";
-  openSheet(`<h3>${S.wallet?"عدّ فلوسك":"معاك كام في جيبك دلوقتي؟"}</h3><div class="stack">
-    <p class="hint" style="margin:0">${S.wallet?`التطبيق حاسب إن معاك <b>${fmt(bal)} ج.م</b>. عدّ اللي معاك فعلاً واكتبه، ولو فيه فرق هيتسجل علشان تعرف فيه فلوس راحت فين.`:"اكتب المبلغ اللي معاك فعلاً (كاش + محفظة). من هنا ورايح التطبيق هيزوّد وينقص لوحده مع كل حركة."}</p>
-    <label class="field">المبلغ اللي معاك (ج.م)<input type="number" inputmode="decimal" id="wAmt" class="num bigamt" placeholder="0" data-autofocus></label>
-    <div id="wDiff" class="muted small"></div>
-    <div class="field">${S.wallet?"الفرق يتحسب على أنهو فلوس":"الفلوس دي تتحط في أنهو جيب"}${pocketChips(wpk,pocketBalances(),"wPk")}</div>
-    <p class="hint">${S.wallet?"":"بعد كده تقدر تحوّل منها لأي جيب تاني من «حوّل»."}</p>
-  </div><div class="foot"><button class="btn sun" id="wSave" type="button">احفظ</button><button class="btn ghost" id="wCancel" type="button">إلغاء</button></div>`,()=>{
-    $("#wCancel").onclick=closeSheet;bindPocketChips("wPk",v=>wpk=v);
-    $("#wAmt").oninput=()=>{if(!S.wallet)return;const v=+$("#wAmt").value;if(!$("#wAmt").value){$("#wDiff").textContent="";return}const df=v-bal;$("#wDiff").innerHTML=df===0?"مظبوط بالمليم":df<0?`<b style="color:var(--fare)">ناقص ${fmt(-df)} ج.م</b> عن المتسجل`:`<b style="color:var(--money)">زيادة ${fmt(df)} ج.م</b> عن المتسجل`};
-    $("#wSave").onclick=()=>{
-      const raw=$("#wAmt").value;if(raw===""){toast("اكتب المبلغ");return}const v=+raw;
-      if(!S.wallet){setWallet(v,wpk);toast("تمام، معاك "+fmt(v)+" ج.م")}
-      else{const df=Math.round((v-bal)*100)/100;if(df!==0){S.tx.push({id:uid(),type:"adj",amount:df,cat:"adj",note:"",date:today(),ts:Date.now(),pocket:wpk});toast(df<0?"اتسجل فرق ناقص "+fmt(-df)+" ج.م":"اتسجل فرق زيادة "+fmt(df)+" ج.م")}else toast("مظبوط بالمليم")}
-      save();closeSheet();render();
-    };
+/* --- فلوسك: كل الجيوب في مكان واحد --- */
+function moneySheet(){
+  const bal=pocketBalances(),tot=S.pockets.reduce((a,p)=>a+(bal[p.id]||0),0);
+  openSheet(`<h3>فلوسك</h3><div class="stack">
+    ${S.wallet?`<div class="big"><span class="lbl">معاك كله</span><span class="v">${fmt(tot)} <small>ج.م</small></span></div>`:""}
+    ${S.wallet?tip("pk1","دوس على أي جيب واكتب فيه الرقم اللي معاك، حتى لو تقريبي."):`<p class="hint" style="margin:0">دوس على كل جيب واكتب فيه معاك كام، حتى لو رقم تقريبي. بعد كده التطبيق هيزوّد وينقص لوحده.</p>`}
+    <div class="card" style="padding:0 14px">${S.pockets.map(p=>`<button type="button" class="pkrow" data-pkset="${p.id}"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b class="${(bal[p.id]||0)<0?"neg":""}">${fmt(bal[p.id]||0)}</b></button>`).join("")}</div>
+    ${S.pockets.some(p=>(bal[p.id]||0)<0)?`<p class="hint" style="margin:0">الرقم الأحمر معناه إنك صرفت من الجيب ده أكتر من اللي دخله. حوّل له من جيب تاني، أو دوس عليه وصحح رقمه.</p>`:""}
+  </div><div class="foot"><button class="btn ink" id="msMove" type="button">حوّل بين الجيوب</button><button class="btn ghost" id="msAdd" type="button">+ جيب جديد</button></div>`,()=>{
+    $$("#sheetBody [data-pkset]").forEach(b=>b.onclick=()=>pocketSheet(b.dataset.pkset));
+    $("#msMove").onclick=()=>moveSheet();$("#msAdd").onclick=()=>pocketSheet();
   });
 }
 
@@ -1171,7 +1218,10 @@ function renderCafe(){
   const repays=S.cafe.repays.filter(t=>t.date>=a&&t.date<=b).sort((x,y)=>y.date.localeCompare(x.date));
   const shifts=Object.keys(S.cafe.shifts).filter(d=>d>=a&&d<=b).sort();
   const pay=S.cafe.pays.find(p=>p.month===m);
-  let h=`<div class="card stack">
+  const shiftT=!!S.cafe.shifts[today()];
+  let h=`<div class="card daytoggle"><div><b>شيفت النهارده</b><div class="muted small">${shiftT?"متسجل إنك اشتغلت النهارده":"علّم لو اشتغلت شيفت النهارده"}</div></div>
+  <label class="switch"><input type="checkbox" id="cafeShift" ${shiftT?"checked":""} aria-label="شيفت كافتيريا النهارده"><span></span></label></div>
+  <div class="card stack">
     <div class="mnav"><button class="iconbtn" id="cmPrev" aria-label="الشهر اللي فات">${ICON.prev}</button><h3>${monthName(m)}</h3><button class="iconbtn" id="cmNext" aria-label="الشهر الجاي">${ICON.next}</button></div>
     <div class="split" style="border-top:0;margin-top:0;padding-top:0"><div><span>شيفتات</span><b>${shifts.length}</b></div><div><span>${pay?"أجل اتخصم":"أجل هيتخصم"}</span><b style="color:var(--tab)">${fmt(tabSum)}</b></div><div class="g"><span>القبض</span><b>${pay?fmt(pay.received):"—"}</b></div></div>
     ${pay?`${repaid?`<span class="muted small">خدت أجل ${fmt(tabTaken)} وسددت منه ${fmt(repaid)} كاش، فاتخصم ${fmt(tabSum)} بس</span>`:""}<div class="eq"><div><span>قبضت</span><b>${fmt(pay.received)}</b></div><i>+</i><div><span>الأجل</span><b style="color:var(--tab)">${fmt(tabSum)}</b></div><i>=</i><div><span>المرتب الحقيقي</span><b style="color:var(--money)">${fmt(pay.received+tabSum)}</b></div></div>
@@ -1192,6 +1242,7 @@ function renderCafe(){
   $("#payEdit")&&($("#payEdit").onclick=()=>paySheet(m,pay.id));
   $("#tabAdd").onclick=()=>txSheet("tab");
   $("#repayAdd").onclick=()=>repaySheet();
+  $("#cafeShift").onchange=e=>{if(e.target.checked)S.cafe.shifts[today()]=1;else delete S.cafe.shifts[today()];save();render()};
   bindLedger($("#main"));
 }
 
@@ -1332,12 +1383,8 @@ const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator
 function renderSettings(){
   let h="";
   if(!standalone())h+=`<div class="install"><p>${deferredInstall?"نزّل مشواري على الموبايل وافتحه من أيقونته":"علشان تنزله: من قايمة كروم (⋮) اختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية»"}</p>${deferredInstall?`<button class="btn ink" id="inst">تثبيت</button>`:""}</div>`;
-  const bal=walletBalance();
-  h+=`<div class="sec-h"><h2>جيبك</h2></div><div class="card stack">
-    ${S.wallet?`<div class="crow" style="border:0;padding:0"><span>التطبيق حاسب إن معاك</span><b style="font-family:var(--head);font-size:1.2rem">${fmt(bal)} ج.م</b></div><button class="btn ink" id="wCount">عدّيت فلوسي، صحح الرقم</button>`
-    :`<span class="muted small">قول للتطبيق معاك كام دلوقتي، وهو هيحسب اللي في جيبك مع كل صرف ودخل. لما تعدّ فلوسك وتلاقي فرق، هتعرف إن فيه حاجة ما اتسجلتش.</span><button class="btn sun" id="wCount">معايا كام دلوقتي؟</button>`}</div>
-  <div class="sec-h"><h2>جيوب الفلوس</h2><div class="links"><button class="link" id="pkMove">حوّل</button><button class="link" id="pkAdd">+ جيب</button></div></div><div class="card">${(()=>{const pb=pocketBalances();return S.pockets.map(p=>`<div class="crow" role="button" tabindex="0" data-pkedit="${p.id}" style="cursor:pointer"><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:${p.color}"></i>${esc(p.name)}${p.fixed?"":` <span class="muted small">· بتاعك</span>`}</span><b style="${(pb[p.id]||0)<0?"color:var(--fare)":""}">${fmt(pb[p.id]||0)}</b></div>`).join("")})()}
-    <span class="muted small">يومية السناتر وفلوس المواصلات اللي بترجعلك بتدخل «فلوس السناتر»، والقبض بيدخل «مرتب الكافتيريا». الصرف بتختار هو طالع من أنهو فلوس. دوس على أي جيب علشان تغير اسمه.</span></div>
+  h+=`<div class="sec-h"><h2>جيوب الفلوس</h2><div class="links"><button class="link" id="pkMove">حوّل</button><button class="link" id="pkAdd">+ جيب</button></div></div><div class="card">${(()=>{const pb=pocketBalances();return S.pockets.map(p=>`<div class="crow" role="button" tabindex="0" data-pkedit="${p.id}" style="cursor:pointer"><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:${p.color}"></i>${esc(p.name)}</span><b style="${(pb[p.id]||0)<0?"color:var(--fare)":""}">${fmt(pb[p.id]||0)}</b></div>`).join("")})()}
+    <span class="muted small">دوس على أي جيب علشان تكتب فيه كام أو تغير اسمه.</span></div>
   <div class="sec-h"><h2>الاشتراكات الشهرية</h2><button class="link" id="subAdd">+ اشتراك</button></div><div class="card">${S.subs.length?S.subs.map(s=>`<div class="crow" role="button" tabindex="0" data-sub="${s.id}" style="cursor:pointer;${s.active===false?"opacity:.55":""}"><span><b>${esc(s.name)}</b> <span class="muted small">· يوم ${s.day} ${s.active===false?"· متوقف":""}</span></span><b>${fmt(s.amount)}</b></div>`).join("")+`<div class="crow" style="border:0"><span class="muted">في الشهر</span><b>${fmt(S.subs.filter(s=>s.active!==false).reduce((a,s)=>a+(+s.amount||0),0))} ج.م</b></div>`
     :`<span class="muted small">ضيف نتفليكس، باقة النت، الجيم، أي حاجة بتدفعها كل شهر. في يومها هيظهرلك تنبيه في صفحة النهارده تسجلها بدوسة.</span>`}</div>`;
   h+=`<div class="sec-h"><h2>التفعيلات</h2></div><div id="pushBox"><div class="card"><span class="muted small">بنتحقق من حالة الإشعارات...</span></div></div>`;
@@ -1358,7 +1405,6 @@ function renderSettings(){
   $("#main").innerHTML=h;
   refreshPushBox();
   $("#inst")&&($("#inst").onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;render()});
-  $("#wCount").onclick=walletSheet;
   $("#subAdd").onclick=()=>subSheet();
   $("#pkAdd").onclick=()=>pocketSheet();$("#pkMove").onclick=()=>moveSheet();
   $$("[data-pkedit]").forEach(r=>{r.onclick=()=>pocketSheet(r.dataset.pkedit);r.onkeydown=e=>{if(e.key==="Enter")pocketSheet(r.dataset.pkedit)}});
