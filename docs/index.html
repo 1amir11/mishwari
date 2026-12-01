@@ -1466,6 +1466,13 @@ function renderSettings(){
     <div class="row"><button class="btn ink" id="dsNow" type="button">زامن دلوقتي</button>${dsCfg()?`<button class="btn ghost" id="dsCopy" type="button">انسخ كود الربط</button>`:""}</div>
     <div class="field">أو الصق كود الربط من الجهاز التاني<input id="dsPaste" dir="ltr" placeholder="MSH1:..." autocomplete="off"></div>
     <span class="muted small">كود الربط فيه الرمز السري، ابعته لنفسك بس.</span>
+    ${dsCfg()?`<button class="btn ghost" id="dsTake" type="button">امسح داتا الجهاز ده وخد نسخة السيرفر بالظبط</button>
+    <div id="dsTakeC" class="confirm" hidden><span>الداتا اللي على الجهاز ده هتتشال ويتحط مكانها نفس اللي على الجهاز التاني بالظبط. (بنحتفظ بنسخة من القديم هنا لو احتجتها)</span><div><button class="btn danger" id="dsTakeYes" type="button">أيوه</button><button class="btn ghost" id="dsTakeNo" type="button">لا</button></div></div>`:""}
+    ${(()=>{try{return localStorage.getItem(KEY+":before-take")?`<button class="btn ghost" id="dsTakeUndo" type="button">رجّع الداتا القديمة بتاعة الجهاز ده</button>`:""}catch(e){return""}})()}
+  </div>`;
+  if(dsCfg())h+=`<div class="sec-h"><h2>بوت تليجرام</h2></div><div class="card stack">
+    <span class="muted small">اكتب للبوت اللي حصل في يومك بكلامك العادي («روحت سنتر النور والمواصلات 40 وفطرت بـ 35»)، وهو يرتبه ويوريهولك، ولما تدوس «سجّل» يظهر هنا لوحده.</span>
+    <button class="btn ink" id="tgLink" type="button">اربط تليجرام</button>
   </div>`;
   h+=`<div class="sec-h"><h2>يومية السناتر</h2></div><div class="card stack">
     <label class="field">قيمة اليومية (ج.م)<input type="number" inputmode="decimal" id="rate" class="num" value="${S.rate}"></label>
@@ -1498,6 +1505,28 @@ function renderSettings(){
   $("#syncToken").onchange=e=>{dsSet((S.notif||{}).syncUrl||"",e.target.value.trim());dsStatusPaint();if(dsCfg())dataSync(true)};
   $("#dsNow").onclick=()=>{document.activeElement&&document.activeElement.blur();dataSync(true)};
   $("#dsCopy")&&($("#dsCopy").onclick=()=>copyText(linkCode()));
+  $("#dsTake")&&($("#dsTake").onclick=()=>{$("#dsTakeC").hidden=false});
+  $("#tgLink")&&($("#tgLink").onclick=async()=>{
+    const c=dsCfg();
+    try{
+      const r=await fetch(c.u+"/tg/link",{method:"POST",headers:{"Authorization":"Bearer "+c.t}});const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.url){location.href=j.url;return}
+      toast(j.error==="bot not set up"?"البوت لسه ما اتجهزش على السيرفر":"ما قدرتش أجيب لينك البوت ("+(j.error||r.status)+")");
+    }catch(e){toast("مفيش نت")}
+  });
+  $("#dsTakeNo")&&($("#dsTakeNo").onclick=()=>{$("#dsTakeC").hidden=true});
+  $("#dsTakeYes")&&($("#dsTakeYes").onclick=async()=>{
+    try{
+      const g=await dsFetch("GET");
+      if(g.status!==200)throw new Error(g.status===401?"رمز المزامنة غلط":"السيرفر رجّع "+g.status);
+      if(!g.j.data)throw new Error("السيرفر لسه فاضي، افتح التطبيق على الجهاز التاني الأول");
+      localStorage.setItem(KEY+":before-take",JSON.stringify(sharedData(S)));
+      useData(g.j.data);DS.rev=g.j.rev;DS.dirty=false;DS.at=Date.now();DS.err="";saveDS();render();toast("الجهاز ده بقى نفس الجهاز التاني بالظبط ✅");
+    }catch(e){toast(e.message&&!/fetch/i.test(e.message)?e.message:"مفيش نت")}
+  });
+  $("#dsTakeUndo")&&($("#dsTakeUndo").onclick=()=>{
+    try{const d=JSON.parse(localStorage.getItem(KEY+":before-take"));localStorage.removeItem(KEY+":before-take");S=loadState(Object.assign({},d,{notif:S.notif}));save();render();toast("رجعت الداتا القديمة")}catch(e){toast("ما قدرتش أرجعها")}
+  });
   $("#dsPaste").onchange=e=>{
     try{const v=e.target.value.trim();if(!v.startsWith("MSH1:"))throw 0;const c=JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));if(!c.u||!c.t)throw 0;
       e.target.value="";dsSet(c.u,c.t);e.target.blur();render();dataSync(true)}
