@@ -1401,6 +1401,14 @@ function renderSettings(){
     <input type="file" id="imp" accept="application/json,.json" hidden>
     <div id="impConfirm" class="confirm" hidden><span id="impMsg"></span><div><button class="btn danger" id="impYes">استرجع</button><button class="btn ghost" id="impNo">لا</button></div></div>
   </div>
+  <div class="sec-h"><h2>ابدأ من جديد</h2></div><div class="card stack">
+    <span class="muted small">بيمسح كل الحركات والفلوس والجيوب والأجل والقبض واليوميات والمواصلات والملاحظات. <b>السناتر (${S.centers.length}) هتفضل زي ما هي</b>، ومعاها اليومية وإعدادات الإشعارات.</span>
+    <label class="check"><input type="checkbox" id="rsWeekly" checked> سيب الجدول الأسبوعي</label>
+    <label class="check"><input type="checkbox" id="rsSubs" checked> سيب الاشتراكات الشهرية</label>
+    <button class="btn danger" id="rsBtn" type="button">امسح وابدأ من جديد</button>
+    <div id="rsConfirm" class="confirm" hidden><span>متأكد؟ لو غيرت رأيك بعدين هتلاقي هنا زرار يرجّع كل حاجة زي ما كانت.</span><div><button class="btn danger" id="rsYes" type="button">أيوه امسح</button><button class="btn ghost" id="rsNo" type="button">لا</button></div></div>
+    ${(()=>{try{const b=JSON.parse(localStorage.getItem(KEY+":before-reset")||"null");return b?`<button class="btn ghost" id="rsUndo" type="button">رجّع الداتا اللي اتمسحت يوم ${shortDate(b.at)}</button>`:""}catch(e){return""}})()}
+  </div>
   <p class="muted small" style="text-align:center">مشواري · ${S.tx.length+S.cafe.tabs.length} حركة · ${Object.keys(S.days).length} يوم سناتر · ${S.centers.length} سنتر</p>`;
   $("#main").innerHTML=h;
   refreshPushBox();
@@ -1423,6 +1431,17 @@ function renderSettings(){
   $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.centers)||typeof d.days!=="object")throw 0;pending=d;
     $("#impMsg").textContent=`النسخة فيها ${d.centers.length} سنتر و${Object.keys(d.days).length} يوم سناتر و${(d.tx||[]).length} حركة. هتحل مكان البيانات اللي على الموبايل دلوقتي.`;$("#impConfirm").hidden=false}catch(x){toast("الملف ده مش نسخة من مشواري")}};r.readAsText(f);e.target.value=""};
   $("#impNo").onclick=()=>{pending=null;$("#impConfirm").hidden=true};
+  /* ابدأ من جديد: يمسح كل حاجة ويسيب السناتر. نسخة من القديم بتتحفظ علشان التراجع */
+  $("#rsBtn").onclick=()=>{$("#rsConfirm").hidden=false};
+  $("#rsNo").onclick=()=>{$("#rsConfirm").hidden=true};
+  $("#rsYes").onclick=()=>{
+    try{localStorage.setItem(KEY+":before-reset",JSON.stringify({at:today(),data:S}))}catch(e){toast("المساحة مليانة، ما قدرتش أحفظ نسخة للتراجع، فما مسحتش حاجة");return}
+    S=loadState({rate:S.rate,fareCap:S.fareCap,centers:S.centers,weekly:$("#rsWeekly").checked?S.weekly:{},subs:$("#rsSubs").checked?S.subs:[],pockets:S.pockets,notif:S.notif,migWeekly:1});
+    UI.noteOpen=null;saveUI();save();cur=today();render();window.scrollTo(0,0);toast("اتمسح كل حاجة، السناتر لسه موجودة");
+  };
+  $("#rsUndo")&&($("#rsUndo").onclick=()=>{
+    try{const b=JSON.parse(localStorage.getItem(KEY+":before-reset"));S=loadState(b.data);localStorage.removeItem(KEY+":before-reset");save();render();toast("رجعت الداتا القديمة")}catch(e){toast("ما قدرتش أرجعها")}
+  });
   $("#impYes").onclick=()=>{S=loadState(pending);save();render();toast("اتسترجعت النسخة")};
 }
 
