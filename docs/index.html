@@ -404,11 +404,11 @@ ICON.chev='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColo
 
 /* ================= الفئات ================= */
 const OUT_CATS=[
-  ["food","أكل وشرب","#E39A2D"],["transport","مواصلات","#C2410C"],["outing","خروجات","#8B5CF6"],
+  ["food","أكل وشرب","#E39A2D"],["transport","مواصلات","#C2410C"],["family","الأهل","#65A30D"],["outing","خروجات","#8B5CF6"],
   ["subs","اشتراكات","#2F7DD1"],["bills","فواتير ورصيد","#0E9AA0"],["clothes","لبس","#D0457F"],
   ["health","صحة وصيدلية","#2E9E5B"],["home","البيت","#9A7B4F"],["gifts","هدايا","#E0524A"],["other","تانية","#7A8794"]
 ];
-const IN_CATS=[["extra","شغل إضافي","#0F7B57"],["gift","هدية / عيدية","#2E9E5B"],["back","حد رجّعلي فلوس","#0E9AA0"],["other_in","تانية","#7A8794"]];
+const IN_CATS=[["extra","شغل إضافي","#0F7B57"],["family_in","من الأهل","#65A30D"],["gift","هدية / عيدية","#2E9E5B"],["back","حد رجّعلي فلوس","#0E9AA0"],["other_in","تانية","#7A8794"]];
 const AUTO_CATS={centers:["السناتر","#0F7B57"],cfare:["مواصلات السناتر","#E4572E"],refund:["مواصلات من صاحب الشغل","#0E9AA0"],cafe:["مرتب الكافتيريا","#16A34A"],adj:["فرق مش معروف","#9A6700"],cpay:["قبض السناتر","#0F7B57"],open:["ظبط رصيد","#2F7DD1"],settle:["سداد أجل","#5B5BD6"],move:["تحويل بين الجيوب","#7A8794"],tab:["أجل الكافتيريا","#5B5BD6"]};
 function catInfo(id){
   const f=OUT_CATS.find(c=>c[0]===id)||IN_CATS.find(c=>c[0]===id);
