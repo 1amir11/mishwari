@@ -333,7 +333,81 @@ function loadState(raw){
 }
 try{S=loadState(JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){try{const r=localStorage.getItem(KEY);if(r&&!localStorage.getItem(KEY+":rescue"))localStorage.setItem(KEY+":rescue",r)}catch(_){}S=loadState({})}
 var syncReady=false;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("المساحة مليانة، الحفظ ما نجحش")}if(syncReady)scheduleSync()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("المساحة مليانة، الحفظ ما نجحش")}
+  /* لو الداتا نفسها اتغيرت (مش إعدادات الجهاز بس) نعلّم إنها محتاجة تتبعت للسيرفر */
+  const j=JSON.stringify(sharedData(S));if(j!==dsLast){dsLast=j;DS.dirty=true;dsSeq++;saveDS();scheduleData()}
+  if(syncReady)scheduleSync()}
+
+/* ================= مزامنة الموبايل واللاب =================
+   الداتا كلها (ما عدا S.notif اللي خاص بالجهاز) بتتحفظ على السيرفر في /data برقم نسخة rev.
+   لو الجهازين اتعدلوا في نفس الوقت: بندمج (الحاجات اللي ليها id بتتجمع، والجهاز ده بيكسب لو نفس الحاجة). */
+const SKEY=KEY+":sync";
+function hasData(s){return !!(s.tx.length||s.centers.length||Object.keys(s.days).length||s.cafe.tabs.length||s.cafe.pays.length||s.subs.length||s.cpays.length)}
+function sharedData(s){const o=Object.assign({},s);delete o.notif;return o}
+let DS=(()=>{try{return JSON.parse(localStorage.getItem(SKEY)||"null")}catch(e){return null}})()||{rev:0,dirty:hasData(S),at:0};
+let dsLast=JSON.stringify(sharedData(S)),dsSeq=0,dsBusy=false,dsAgain=false,dsT=null;
+function saveDS(){try{localStorage.setItem(SKEY,JSON.stringify(DS))}catch(e){}}
+function dsCfg(){const n=S.notif||{};return n.syncUrl&&n.syncToken?{u:n.syncUrl.trim().replace(/\/+$/,""),t:n.syncToken.trim()}:null}
+function mergeById(remote,local){const m=new Map();(remote||[]).forEach(x=>m.set(x.id,x));(local||[]).forEach(x=>m.set(x.id,x));return[...m.values()]}
+function mergeState(remote,local){
+  const o=Object.assign({},remote,local);
+  ["tx","subs","centers","pockets","cpays"].forEach(k=>o[k]=mergeById(remote[k],local[k]));
+  ["days","weekly","notes","subSkip"].forEach(k=>o[k]=Object.assign({},remote[k]||{},local[k]||{}));
+  const rc=remote.cafe||{},lc=local.cafe||{};
+  o.cafe=Object.assign({},rc,lc,{shifts:Object.assign({},rc.shifts||{},lc.shifts||{})});
+  ["tabs","pays","repays"].forEach(k=>o.cafe[k]=mergeById(rc[k],lc[k]));
+  return o;
+}
+function useData(data){
+  S=loadState(Object.assign({},data,{notif:S.notif}));dsLast=JSON.stringify(sharedData(S));
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function busyUI(){const a=document.activeElement;return !$("#sheet").hidden||!!(a&&["TEXTAREA","INPUT","SELECT"].includes(a.tagName))}
+async function dsFetch(method,body){
+  const c=dsCfg();
+  const r=await fetch(c.u+"/data",{method,cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+c.t},body:body?JSON.stringify(body):undefined});
+  return{status:r.status,j:await r.json().catch(()=>({}))};
+}
+function scheduleData(ms){clearTimeout(dsT);if(!dsCfg())return;dsT=setTimeout(()=>dataSync(false),ms||2000)}
+async function dataSync(manual){
+  if(!dsCfg()){if(manual)toast("اكتب عنوان السيرفر والرمز الأول");return false}
+  if(dsBusy){dsAgain=true;return false}
+  /* ما نغيرش الداتا والمستخدم بيكتب أو فاتح شيت */
+  if(!manual&&busyUI()){scheduleData(4000);return false}
+  dsBusy=true;let ok=false,changed=false;
+  try{
+    const g=await dsFetch("GET");
+    if(g.status===401)throw new Error("رمز المزامنة غلط");
+    if(g.status!==200)throw new Error("السيرفر رجّع "+g.status);
+    if(g.j.rev>DS.rev&&g.j.data){
+      useData(DS.dirty&&hasData(S)?mergeState(g.j.data,sharedData(S)):g.j.data);
+      DS.rev=g.j.rev;changed=true;
+      if(!hasData(S)||JSON.stringify(sharedData(S))===JSON.stringify(sharedData(loadState(g.j.data))))DS.dirty=false;
+    }
+    for(let i=0;i<3&&DS.dirty;i++){
+      const seq=dsSeq;
+      const p=await dsFetch("POST",{base:DS.rev,data:sharedData(S)});
+      if(p.status===200){DS.rev=p.j.rev;if(seq===dsSeq)DS.dirty=false;continue}
+      if(p.status===409&&p.j.data&&p.j.rev>=DS.rev){useData(mergeState(p.j.data,sharedData(S)));DS.rev=p.j.rev;changed=true;continue}
+      throw new Error(p.status===409?"السيرفر لسه ما اتحدثش، هنحاول تاني":"السيرفر رجّع "+p.status);
+    }
+    DS.at=Date.now();DS.err="";ok=true;
+  }catch(e){DS.err=e.message&&!/fetch/i.test(e.message)?e.message:"مفيش نت"}
+  saveDS();dsBusy=false;
+  if(changed)render();else dsStatusPaint();
+  if(manual)toast(ok?(changed?"جبت آخر تعديلات من الجهاز التاني ✅":"الجهاز ده متزامن ✅"):"المزامنة ما نجحتش: "+DS.err);
+  if(!ok&&!manual)scheduleData(30000);
+  if(dsAgain){dsAgain=false;scheduleData(500)}
+  return ok;
+}
+function dsStatusText(){
+  if(!dsCfg())return "مش مربوط. اكتب عنوان السيرفر والرمز علشان الموبايل واللاب يبقوا نفس الداتا.";
+  const t=DS.at?new Date(DS.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"}):"لسه";
+  if(DS.err)return "⚠️ "+DS.err+(DS.dirty?" · فيه تعديلات لسه ما اتبعتتش":"")+" · آخر مزامنة ناجحة: "+t;
+  return (DS.dirty?"فيه تعديلات لسه ما اتبعتتش · ":"✅ متزامن · ")+"آخر مرة: "+t;
+}
+function dsStatusPaint(){const el=document.querySelector("#dsStatus");if(el)el.textContent=dsStatusText()}
+function linkCode(){const c=dsCfg();return c?"MSH1:"+btoa(unescape(encodeURIComponent(JSON.stringify(c)))):""}
 if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(()=>{})}
 
 /* ================= helpers ================= */
@@ -632,10 +706,8 @@ function pushBoxHtml(s){
   <div class="card stack">
     <div class="sec-h" style="margin:0"><h2 style="font-size:1rem">مزامنة الجدول</h2></div>
     <span class="muted small">التطبيق بيبعت جدولك للسيرفر عشان يبعتلك التنبيهات في وقتها. آخر مزامنة: <b>${synced}</b></span>
-    <div class="field">عنوان السيرفر<input id="syncUrl" value="${esc(n.syncUrl||"")}" dir="ltr" placeholder="https://mishwari-worker.workers.dev"></div>
-    <div class="field">رمز المزامنة<input id="syncToken" type="password" value="${esc(n.syncToken||"")}" dir="ltr" placeholder="الرمز السري"></div>
-    <div class="row"><button class="btn ink" id="syncNow">زامن دلوقتي</button><button class="btn ghost" id="syncCopy">نسخ المفتاح</button></div>
-    <span class="muted small">لو عنوان السيرفر فاضي، المزامنة هتروح لقناة ntfy (محتاجة PC شغال). ملاحظة: لو ضفت سيرفر وغيّرته، امسح القيمة عشان ترجع لـ ntfy.</span>
+    <span class="muted small">عنوان السيرفر والرمز في قسم «الموبايل واللاب» تحت.</span>
+    <div class="row"><button class="btn ink" id="syncNow">ابعت الجدول دلوقتي</button></div>
   </div>
   <div class="card"><button class="btn danger" id="pushOff" style="width:100%">إلغاء الاشتراك</button></div>`;
 }
@@ -653,8 +725,6 @@ async function refreshPushBox(){
   const af=document.querySelector("#pushAfter");af&&(af.onchange=()=>{S.notif=Object.assign({},S.notif,{after:af.checked});save();scheduleSync()});
   const sn=document.querySelector("#syncNow");sn&&(sn.onclick=()=>syncNow(true));
   const sc=document.querySelector("#syncCopy");sc&&(sc.onclick=()=>copyText((S.notif&&S.notif.topic)||""));
-  const su=document.querySelector("#syncUrl");su&&(su.onchange=()=>{S.notif=Object.assign({},S.notif,{syncUrl:su.value.trim()});save();toast("اتحفظ عنوان السيرفر")});
-  const stk=document.querySelector("#syncToken");stk&&(stk.onchange=()=>{S.notif=Object.assign({},S.notif,{syncToken:stk.value.trim()});save();toast("اتحفظ رمز المزامنة")});
   const pts=document.querySelector("#pushTestServer");
   pts&&(pts.onclick=async()=>{
     const nn=S.notif||{};
@@ -1388,6 +1458,15 @@ function renderSettings(){
   <div class="sec-h"><h2>الاشتراكات الشهرية</h2><button class="link" id="subAdd">+ اشتراك</button></div><div class="card">${S.subs.length?S.subs.map(s=>`<div class="crow" role="button" tabindex="0" data-sub="${s.id}" style="cursor:pointer;${s.active===false?"opacity:.55":""}"><span><b>${esc(s.name)}</b> <span class="muted small">· يوم ${s.day} ${s.active===false?"· متوقف":""}</span></span><b>${fmt(s.amount)}</b></div>`).join("")+`<div class="crow" style="border:0"><span class="muted">في الشهر</span><b>${fmt(S.subs.filter(s=>s.active!==false).reduce((a,s)=>a+(+s.amount||0),0))} ج.م</b></div>`
     :`<span class="muted small">ضيف نتفليكس، باقة النت، الجيم، أي حاجة بتدفعها كل شهر. في يومها هيظهرلك تنبيه في صفحة النهارده تسجلها بدوسة.</span>`}</div>`;
   h+=`<div class="sec-h"><h2>التفعيلات</h2></div><div id="pushBox"><div class="card"><span class="muted small">بنتحقق من حالة الإشعارات...</span></div></div>`;
+  h+=`<div class="sec-h"><h2>الموبايل واللاب</h2></div><div class="card stack">
+    <span class="muted small">افتح نفس الرابط على اللاب والموبايل، وحط نفس العنوان والرمز في الاتنين. أي حاجة تسجلها في واحد هتظهر في التاني لوحدها.</span>
+    <div class="field">عنوان السيرفر<input id="syncUrl" value="${esc((S.notif||{}).syncUrl||"")}" dir="ltr" placeholder="https://mishwari-worker....workers.dev" autocomplete="off"></div>
+    <div class="field">رمز المزامنة<input id="syncToken" type="password" value="${esc((S.notif||{}).syncToken||"")}" dir="ltr" placeholder="الرمز السري" autocomplete="off"></div>
+    <span class="muted small" id="dsStatus">${esc(dsStatusText())}</span>
+    <div class="row"><button class="btn ink" id="dsNow" type="button">زامن دلوقتي</button>${dsCfg()?`<button class="btn ghost" id="dsCopy" type="button">انسخ كود الربط</button>`:""}</div>
+    <div class="field">أو الصق كود الربط من الجهاز التاني<input id="dsPaste" dir="ltr" placeholder="MSH1:..." autocomplete="off"></div>
+    <span class="muted small">كود الربط فيه الرمز السري، ابعته لنفسك بس.</span>
+  </div>`;
   h+=`<div class="sec-h"><h2>يومية السناتر</h2></div><div class="card stack">
     <label class="field">قيمة اليومية (ج.م)<input type="number" inputmode="decimal" id="rate" class="num" value="${S.rate}"></label>
     <span class="muted small">التغيير بيسري على الأيام الجديدة بس. الأيام اللي فاتت بتفضل بيوميتها.</span>
@@ -1414,6 +1493,16 @@ function renderSettings(){
   refreshPushBox();
   $("#inst")&&($("#inst").onclick=async()=>{deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;render()});
   $("#subAdd").onclick=()=>subSheet();
+  const dsSet=(u,t)=>{S.notif=Object.assign({},S.notif,{syncUrl:u,syncToken:t});save()};
+  $("#syncUrl").onchange=e=>{dsSet(e.target.value.trim(),(S.notif||{}).syncToken||"");dsStatusPaint();if(dsCfg())dataSync(true)};
+  $("#syncToken").onchange=e=>{dsSet((S.notif||{}).syncUrl||"",e.target.value.trim());dsStatusPaint();if(dsCfg())dataSync(true)};
+  $("#dsNow").onclick=()=>{document.activeElement&&document.activeElement.blur();dataSync(true)};
+  $("#dsCopy")&&($("#dsCopy").onclick=()=>copyText(linkCode()));
+  $("#dsPaste").onchange=e=>{
+    try{const v=e.target.value.trim();if(!v.startsWith("MSH1:"))throw 0;const c=JSON.parse(decodeURIComponent(escape(atob(v.slice(5)))));if(!c.u||!c.t)throw 0;
+      e.target.value="";dsSet(c.u,c.t);e.target.blur();render();dataSync(true)}
+    catch(x){toast("الكود ده مش كود ربط")}
+  };
   $("#pkAdd").onclick=()=>pocketSheet();$("#pkMove").onclick=()=>moveSheet();
   $$("[data-pkedit]").forEach(r=>{r.onclick=()=>pocketSheet(r.dataset.pkedit);r.onkeydown=e=>{if(e.key==="Enter")pocketSheet(r.dataset.pkedit)}});
   $$("[data-sub]").forEach(r=>{r.onclick=()=>subSheet(r.dataset.sub);r.onkeydown=e=>{if(e.key==="Enter")subSheet(r.dataset.sub)}});
@@ -1461,6 +1550,9 @@ let lastSeen=today();setInterval(()=>{if(today()!==lastSeen){if(cur===lastSeen)c
 render();
 syncReady=true;
 ensureSubKeys().then(()=>syncNow(false));
+dataSync(false);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")dataSync(false);else if(DS.dirty)dataSync(false)});
+setInterval(()=>{if(document.visibilityState==="visible")dataSync(false)},30000);
 
 if("serviceWorker" in navigator&&location.protocol!=="file:"){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
