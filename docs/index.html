@@ -522,10 +522,20 @@ function events(a,b,rep){
   for(const t of S.cafe.tabs){if(t.date<a||t.date>b)continue;out.push({date:t.date,k:"tab",cash:0,amount:+t.amount||0,cat:"tab",label:t.note||"أجل من الكافتيريا",src:"tab",ref:t.id,ts:t.ts})}
   return out;
 }
+/* الدخل بيتحسب يوم ما الفلوس توصل: يومية السنتر مش دخل لحد ما تتقبض، والقبض نفسه (يوميات + مواصلات معاه) هو الدخل */
+function incOf(e){
+  if(e.k==="pay")return e.amount;
+  if(e.k!=="in"||e.src==="wage"||e.viaPay)return 0;
+  return e.amount;
+}
 function sums(ev){
-  let inc=0,spend=0,adj=0,tab=0;
-  for(const e of ev){if(e.k==="in")inc+=e.amount;else if(e.k==="out")spend+=e.amount;else if(e.k==="adj")adj+=e.amount;else if(e.k==="tab")tab+=e.amount}
-  return{inc,spend,adj,tab,net:inc-spend+adj};
+  let inc=0,spend=0,adj=0,tab=0,due=0;
+  for(const e of ev){
+    inc+=incOf(e);
+    if(e.k==="in"&&e.src==="wage"&&!e.paid)due+=e.amount;
+    else if(e.k==="out")spend+=e.amount;else if(e.k==="adj")adj+=e.amount;else if(e.k==="tab")tab+=e.amount;
+  }
+  return{inc,spend,adj,tab,due,net:inc-spend+adj};
 }
 /* الرصيد اللي في جيبك: base + كل الحركة من يوم ما حددته */
 function walletBalance(){
@@ -1368,7 +1378,7 @@ function renderMoney(){
   let h=`<div class="periods" role="group" aria-label="الفترة">${[["day","يوم"],["week","أسبوع"],["month","شهر"]].map(([k,l])=>`<button data-p="${k}" aria-pressed="${period===k}">${l}</button>`).join("")}</div>
   <div class="card">
     <div class="mnav" style="margin-bottom:8px"><button class="iconbtn" id="rPrev" aria-label="اللي فات">${ICON.prev}</button><h3>${label}</h3><button class="iconbtn" id="rNext" aria-label="اللي جاي">${ICON.next}</button></div>
-    <div class="big"><span class="lbl">${T.net>=0?"فاضل معاك من الفترة دي":"صرفت أكتر ما دخلت"}</span><span class="v ${T.net<0?"neg":""}">${fmt(T.net)} <small>ج.م</small></span></div>`;
+    <div class="big"><span class="lbl">${T.net>=0?"فاضل معاك من الفترة دي":"صرفت أكتر ما دخلت"}</span><span class="v ${T.net<0?"neg":""}">${fmt(T.net)} <small>ج.م</small></span>${T.due>0?`<span class="muted small">ومستني ${fmt(T.due)} ج.م يوميات سناتر لسه ما اتقبضتش (مش محسوبة)</span>`:""}</div>`;
   if(period!=="day"){
     const bars=[];let x=a;while(x<=b){bars.push({d:x,v:sums(events(x,x,true)).spend});x=addDays(x,1)}
     const mx=Math.max(1,...bars.map(z=>z.v));
@@ -1385,7 +1395,7 @@ function renderMoney(){
     <div class="sec-h"><h2>صرفت فين</h2></div><div class="card">${cats.map(([id,v])=>{const ci=catInfo(id);return`<div class="catrow"><span class="nm"><i style="background:${ci.color}"></i>${ci.name}</span><span class="v">${fmt(v)}</span><span class="bar"><s style="width:${Math.max(2,v/topV*100)}%;background:${ci.color}"></s></span></div>`}).join("")}</div>`;
   }
   /* الدخل حسب المصدر */
-  const byIn={};ev.filter(e=>e.k==="in").forEach(e=>byIn[e.cat]=(byIn[e.cat]||0)+e.amount);
+  const byIn={};ev.forEach(e=>{const v=incOf(e);if(v)byIn[e.cat]=(byIn[e.cat]||0)+v});
   const ins=Object.entries(byIn).sort((p,q)=>q[1]-p[1]);
   if(ins.length)h+=`<div class="sec-h"><h2>الدخل جه منين</h2></div><div class="card">${ins.map(([id,v])=>{const ci=catInfo(id);return`<div class="crow"><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:50%;background:${ci.color}"></i>${ci.name}</span><b>${fmt(v)}</b></div>`}).join("")}</div>`;
   /* كل جيب: دخله كام وطلع منه كام وعلى إيه */
